@@ -1,4 +1,5 @@
 // Shared content for the public site and the local preview.
+export const isLocalSite = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 export function readDraft() {
   return new Promise((resolve,reject) => {
     const request=indexedDB.open('illustrated-portfolio',1);

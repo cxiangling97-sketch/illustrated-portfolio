@@ -56,7 +56,7 @@ h2{font-size:clamp(32px,4vw,54px);line-height:1.12;margin:8px 0 20px;letter-spac
 .project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .project-card{display:block;text-align:left;border:0;padding:0;background:#f4d96d;color:#121212;border-radius:22px;overflow:hidden;perspective:800px;min-width:0}
 .card-inner{display:block;transition:transform .16s ease-out;transform-style:preserve-3d}
-.project-card img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.project-card .project-cover{width:100%;height:auto;display:block}
 .card-info{display:block;padding:18px}
 .card-info strong{display:block;font-size:23px}
 .card-info small{display:block;font-size:14px;margin-bottom:6px}

@@ -1,5 +1,5 @@
 import {mountHeroWarp} from './hero-warp.js';
-import {loadContent} from './content-store.js';
+import {loadContent,isLocalSite} from './content-store.js?v=cover-2';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const escapeHTML = (value = '') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -175,7 +175,7 @@ function renderProjects() {
   $('#filters').innerHTML = categories.map(c => `<button type="button" aria-pressed="${c === category}" data-category="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join('');
   $$('#filters button').forEach(b => b.onclick = () => {category = b.dataset.category; renderProjects();});
   const visible = projects.filter(p => category === '全部' || p.category === category);
-  $('#projects').innerHTML = visible.length ? visible.map(p => `<button type="button" class="project-card" data-id="${escapeHTML(p.id)}"><span class="card-inner">${p.image ? `<img src="${escapeHTML(p.image)}" alt="">` : `<span class="cover-placeholder" aria-hidden="true">✳</span>`}<span class="card-info"><small>${escapeHTML(p.category)}</small><strong>${escapeHTML(p.title)}</strong><span class="card-view">查看项目 ↗</span></span></span></button>`).join('') : '<p>暂无作品，可在编辑页面添加。</p>';
+  $('#projects').innerHTML = visible.length ? visible.map(p => { const cover = p.coverImage ?? p.image; return `<button type="button" class="project-card" data-id="${escapeHTML(p.id)}"><span class="card-inner">${cover ? `<img class="project-cover" src="${escapeHTML(cover)}" alt="">` : `<span class="cover-placeholder" aria-hidden="true">✳</span>`}<span class="card-info"><small>${escapeHTML(p.category)}</small><strong>${escapeHTML(p.title)}</strong><span class="card-view">查看项目 ↗</span></span></span></button>`; }).join('') : '<p>暂无作品。</p>';
   $$('.project-card').forEach(b => {
     const inner = b.querySelector('.card-inner');
     b.onpointermove = e => {
@@ -187,7 +187,8 @@ function renderProjects() {
     b.onclick = () => {
       const p = projects.find(p => p.id === b.dataset.id);
       if (!p) return;
-      $('#project-detail').innerHTML = `${p.image ? `<img src="${escapeHTML(p.image)}" alt="">` : ''}<p class="eyebrow">${escapeHTML(p.category)}</p><h2>${escapeHTML(p.title)}</h2><p>${escapeHTML(p.summary)}</p>`;
+      const detail = p.detailImage ?? p.image;
+      $('#project-detail').innerHTML = `${detail ? `<img src="${escapeHTML(detail)}" alt="完整作品详情图">` : ''}<p class="eyebrow">${escapeHTML(p.category)}</p><h2>${escapeHTML(p.title)}</h2><p>${escapeHTML(p.summary)}</p>`;
       $('#project-dialog').showModal();
     };
   });
@@ -220,7 +221,7 @@ $$('#nav-links a').forEach(a => a.onclick = () => {
   $('#menu-toggle').setAttribute('aria-expanded','false'); $('#nav-links').classList.remove('open');
 });
 async function init() {
-  try { data = {...copy(defaults), ...await loadContent(isPreview)}; }
+  try { data = {...copy(defaults), ...await loadContent(isPreview || isLocalSite)}; }
   catch { data = copy(defaults); }
   if (isPreview) {
     $('#preview-bar').hidden = false;
