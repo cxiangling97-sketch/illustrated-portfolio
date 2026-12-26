@@ -1,0 +1,281 @@
+import {mountHeroWarp} from './hero-warp.js';
+import {loadContent,isLocalSite} from './content-store.js?v=cover-3';
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+const escapeHTML = (value = '') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const copy = value => structuredClone(value);
+const defaults = {
+  title: 'Portfolio', useArtwork: true, lettering: './assets/hero-lettering.png',
+  flower: './assets/hero-flower.png', sound: './assets/flower-background.mp3', soundEnabled: true, soundRevision: 2,
+  email: '2322846251@qq.com', resumeImage: '', about: '这里是我的个人作品集。欢迎浏览我的设计作品，也欢迎通过邮箱与我联系。',
+  projects: [
+    {id:'sample-flower', title:'花朵角色插画', category:'插画', summary:'一组充满活力的花朵角色视觉探索。', image:'./assets/flower.jpg', published:true},
+    {id:'sample-type', title:'手绘字形探索', category:'字体设计', summary:'通过色彩与纸张质感探索手绘字形。', image:'./assets/portfolio-lettering.jpg', published:true}
+  ]
+};
+let data = copy(defaults), category = '全部';
+const isPreview = new URLSearchParams(location.search).get('preview') === '1';
+let toastTimer, letteringCleanup = () => {}, flowerCleanup = () => {};
+const audio = $('#hum');
+
+function toast(message) {
+  const el = $('#toast'); el.textContent = message; el.classList.add('visible');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('visible'), 2600);
+}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+// One page-wide pointer listener drives every visible pair of eyes.
+let eyeFrame = 0, eyePointer = null;
+function updateEyes() {
+  eyeFrame = 0;
+  $$('.pupil').forEach(p => {
+    if (!eyePointer || reduced.matches || !finePointer.matches) {
+      p.style.transform = ''; return;
+    }
+    const r = p.parentElement.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dx = eyePointer.x - (r.left + r.width/2);
+    const dy = eyePointer.y - (r.top + r.height/2);
+    const length = Math.hypot(dx,dy) || 1;
+    const distance = Math.min(r.width*.31, length*.22);
+    p.style.transform = `translate(${dx/length*distance}px,${dy/length*distance}px)`;
+  });
+}
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || reduced.matches || !finePointer.matches) return;
+  eyePointer = {x:e.clientX,y:e.clientY};
+  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+}, {passive:true});
+document.documentElement.addEventListener('pointerleave', () => {
+  eyePointer = null;
+  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+});
+window.addEventListener('blur', () => {
+  eyePointer = null;
+  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+});
+window.addEventListener('scroll', () => {
+  if (eyePointer && !eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+}, {passive:true});
+
+function actionMarkup() {
+  const eyes = '<span class="eyes" aria-hidden="true"><i class="eye"><i class="pupil"></i></i><i class="eye"><i class="pupil"></i></i></span>';
+  const resume = `<a class="pill resume-control" href="./resume.html${isPreview ? '?preview=1' : ''}">我的简历${eyes}</a>`;
+  return resume + `<button type="button" class="pill email-pill" data-email aria-label="复制邮箱 ${escapeHTML(data.email)}"><span class="email-label">Copy email</span><span class="email-address" aria-hidden="true">${escapeHTML(data.email || '尚未设置邮箱')}</span></button>`;
+}
+function bindActions(root) {
+  root.querySelectorAll('[data-email]').forEach(b => {
+    b.addEventListener('pointerleave', () => b.classList.remove('is-revealed'));
+    b.addEventListener('blur', () => b.classList.remove('is-revealed'));
+    b.onclick = async e => {
+      // Touch users can reveal the address first, then tap again to copy.
+      if (matchMedia('(hover: none)').matches && !b.classList.contains('is-revealed')) {
+        b.classList.add('is-revealed'); return;
+      }
+      if (!data.email) {toast('请先设置邮箱'); return;}
+      try {
+        if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(data.email);
+        toast('邮箱已复制');
+      } catch {
+        b.classList.add('is-revealed');
+        toast('无法自动复制，请选择邮箱手动复制');
+      }
+    };
+  });
+}
+function setupLettering() {
+  letteringCleanup();
+  const holder = $('#lettering'); holder.replaceChildren();
+  if (!data.useArtwork) {
+    const h = document.createElement('h1'); h.setAttribute('aria-label',data.title);
+    for (const c of data.title) {
+      const span = document.createElement('span');
+      span.textContent = c === ' ' ? '\u00a0' : c;
+      span.setAttribute('aria-hidden','true'); h.append(span);
+    }
+    holder.append(h);
+    const spans = [...h.children];
+    const move = e => {
+      if (reduced.matches || !finePointer.matches) return;
+      spans.forEach(s => {
+        const r = s.getBoundingClientRect(), d = Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+        s.style.transform = `scaleY(${1 + .24*Math.max(0,1-d/140)})`;
+      });
+    };
+    const leave = () => spans.forEach(s => s.style.transform = '');
+    const scroll = () => {
+      const r=holder.closest('.hero').getBoundingClientRect();
+      const progress=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height*.9)));
+      h.style.transform= reduced.matches ? '' : `scaleY(${1+.45*Math.sin(Math.PI*progress)})`;
+    };
+    h.style.transformOrigin='center bottom';
+    spans.forEach(s => s.style.transition = 'transform 160ms ease-out');
+    h.addEventListener('pointermove',move); h.addEventListener('pointerleave',leave);
+    window.addEventListener('scroll',scroll,{passive:true}); scroll();
+    letteringCleanup = () => {
+      h.removeEventListener('pointermove',move); h.removeEventListener('pointerleave',leave);
+      window.removeEventListener('scroll',scroll);
+    };
+    return;
+  }
+  const h = document.createElement('h1'); h.className = 'sr-only'; h.textContent = data.title;
+  const fallback = document.createElement('img');
+  fallback.className = 'letter-image'; fallback.alt = ''; fallback.src = data.lettering;
+  holder.append(h, fallback);
+  const img = new Image();
+  let disposed = false, unmount = () => {};
+  img.onload = () => {
+    if (!disposed) unmount = mountHeroWarp(holder,img,fallback,reduced,finePointer);
+  };
+  img.onerror = () => toast('文字图片无法加载，请在编辑中替换');
+  img.src = data.lettering;
+  letteringCleanup = () => {disposed=true; unmount();};
+}
+
+// The flower controls a looping background track. Navigation leaves playback alone.
+let currentSound = '';
+audio.loop = true;
+function updateSoundControl() {
+  const playing = !audio.paused;
+  $('#flower').classList.toggle('playing', playing);
+  $('#flower').setAttribute('aria-pressed', String(playing));
+  $('#flower').setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
+  $('#sound-hint').textContent = playing ? '♫ 播放中 · 点击暂停' : '♫ 点击播放';
+}
+function configureSound() {
+  const next = data.soundEnabled ? (data.sound || '') : '';
+  $('#flower').disabled = !next;
+  if (next === currentSound) return;
+  const wasPlaying = !audio.paused;
+  currentSound = next;
+  audio.pause();
+  if (next) audio.src = next;
+  else audio.removeAttribute('src');
+  updateSoundControl();
+  if (wasPlaying && next) audio.play().catch(() => toast('请点击花朵继续播放'));
+}
+$('#flower').addEventListener('click', async () => {
+  if (!currentSound) return;
+  if (!audio.paused) {audio.pause(); return;}
+  try {await audio.play();}
+  catch {toast('音频无法播放，请检查音效设置');}
+});
+audio.addEventListener('play', updateSoundControl);
+audio.addEventListener('pause', updateSoundControl);
+audio.addEventListener('error', () => {
+  if (currentSound) toast('音频加载失败，请在编辑页面替换');
+});
+
+function renderProjects() {
+  const projects = data.projects.filter(p => p.published);
+  const categories = ['全部', ...new Set(projects.map(p => p.category).filter(Boolean))];
+  if (!categories.includes(category)) category = '全部';
+  $('#work-count').textContent = `${projects.length} 个项目`;
+  $('#filters').innerHTML = categories.map(c => `<button type="button" aria-pressed="${c === category}" data-category="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join('');
+  $$('#filters button').forEach(b => b.onclick = () => {category = b.dataset.category; renderProjects();});
+  const visible = projects.filter(p => category === '全部' || p.category === category);
+  $('#projects').innerHTML = visible.length ? visible.map(p => { const cover = p.coverImage ?? p.image; return `<div class="project-slot"><button type="button" class="project-card" data-id="${escapeHTML(p.id)}"><span class="card-inner">${cover ? `<img class="project-cover" src="${escapeHTML(cover)}" alt="">` : `<span class="cover-placeholder" aria-hidden="true">✳</span>`}<span class="card-info"><small>${escapeHTML(p.category)}</small><strong>${escapeHTML(p.title)}</strong><span class="card-view">查看项目 ↗</span></span></span></button></div>`; }).join('') : '<p>暂无作品。</p>';
+  $$('.project-card').forEach(b => {
+    const slot = b.closest('.project-slot');
+    slot.onpointermove = e => {
+      if (reduced.matches || !finePointer.matches) return;
+      const r = slot.getBoundingClientRect();
+      const x = Math.max(-.5,Math.min(.5,(e.clientX-r.left)/r.width-.5));
+      const y = Math.max(-.5,Math.min(.5,(e.clientY-r.top)/r.height-.5));
+      b.style.setProperty('--card-rx',`${-y*9}deg`);
+      b.style.setProperty('--card-ry',`${x*9}deg`);
+      b.classList.add('is-tilted');
+    };
+    slot.onpointerleave = () => {
+      b.classList.remove('is-tilted');
+      b.style.removeProperty('--card-rx');
+      b.style.removeProperty('--card-ry');
+    };
+    b.onclick = () => {
+      const p = projects.find(p => p.id === b.dataset.id);
+      if (!p) return;
+      const detail = p.detailImage ?? p.image;
+      $('#project-detail').innerHTML = `<header class="detail-heading">
+        <p class="eyebrow">${escapeHTML(p.category)}</p>
+        <h2 id="detail-title">${escapeHTML(p.title)}</h2>
+        <p class="detail-summary">${escapeHTML(p.summary)}</p>
+      </header>
+      ${detail ? `<img class="detail-image" src="${escapeHTML(detail)}" alt="${escapeHTML(p.title)}完整作品详情图">` : ''}`;
+      const dialog=$('#project-dialog');
+      dialog.showModal();
+      dialog.scrollTop=0;
+      $('#close-detail').focus({preventScroll:true});
+    };
+  });
+}
+$('#close-detail').onclick = () => $('#project-dialog').close();
+function renderSite() {
+  document.title = data.title + ' · 个人作品集';
+  setupLettering();
+  $('#hero-actions').innerHTML = actionMarkup(); bindActions($('#hero-actions'));
+  $('#contact-actions').innerHTML = actionMarkup(); bindActions($('#contact-actions'));
+  flowerCleanup();
+  const flowerImage = $('#flower-image');
+  const flowerSrc = new Image();
+  let flowerDisposed = false, unmountFlower = () => {};
+  flowerSrc.onload = () => {
+    if (!flowerDisposed) unmountFlower = mountHeroWarp($('#flower'),flowerSrc,flowerImage,reduced,finePointer,{noHover:true});
+  };
+  flowerImage.src = data.flower;
+  flowerSrc.src = data.flower;
+  flowerCleanup = () => {flowerDisposed = true; unmountFlower();};
+  configureSound();
+  $('#about-copy').textContent = data.about;
+  renderProjects();
+}
+$('#menu-toggle').onclick = () => {
+  const open = $('#menu-toggle').getAttribute('aria-expanded') !== 'true';
+  $('#menu-toggle').setAttribute('aria-expanded', String(open)); $('#nav-links').classList.toggle('open',open);
+};
+$$('#nav-links a').forEach(a => a.onclick = () => {
+  $('#menu-toggle').setAttribute('aria-expanded','false'); $('#nav-links').classList.remove('open');
+});
+async function init() {
+  try { data = {...copy(defaults), ...await loadContent(isPreview || isLocalSite)}; }
+  catch { data = copy(defaults); }
+  if (isPreview) {
+    $('#preview-bar').hidden = false;
+    $('#back-editor').onclick = () => {location.href = './.local-editor/index.html';};
+  }
+  if (isPreview) {
+    const link = $('#resume-nav'); if (link) link.href = './resume.html?preview=1';
+  }
+  renderSite();
+}
+init();
+
+// The interactive controls follow the same passing scroll wave.
+{
+  let frame=0, last=0, amount=0, target=0;
+  const actions=$('#hero-actions');
+  function animate(time) {
+    frame=0;
+    const dt=last ? Math.min(50,time-last) : 16;
+    last=time;
+    amount+=(target-amount)*(1-Math.exp(-dt/85));
+    if (Math.abs(amount-target)<.0005) amount=target;
+    actions.style.setProperty('--action-stretch',String(1+amount));
+    if (amount!==target) frame=requestAnimationFrame(animate);
+    else last=0;
+  }
+  function update() {
+    const hero=$('.hero').getBoundingClientRect(), stage=$('.hero-stage').getBoundingClientRect();
+    const control=actions.getBoundingClientRect();
+    const p=Math.max(0,Math.min(1,-hero.top/Math.max(1,hero.height*.9)));
+    const y=(control.top-stage.top+control.height/2)/Math.max(1,stage.height);
+    const delta=(y-(-.38+1.76*p))/.36;
+    const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+    target=reduced.matches ? 0 : .12*Math.exp(-delta*delta)*smooth(p/.12)*(1-smooth((p-.88)/.12));
+    if (!frame) frame=requestAnimationFrame(animate);
+  }
+  window.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  reduced.addEventListener('change',update);
+  update();
+}
