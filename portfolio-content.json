@@ -17,7 +17,74 @@
       "image": "./assets/published/2b6171435744e5af3e7b0a97.jpg",
       "published": true,
       "coverImage": "./assets/published/2be7551dedb2a12449cfa347.webp",
-      "detailImage": "./assets/published/2b6171435744e5af3e7b0a97.jpg"
+      "detailImage": "./assets/published/2b6171435744e5af3e7b0a97.jpg",
+      "coverMobile": "./assets/optimized/2be7551dedb2a124-cover-mobile.jpg",
+      "detailVariants": {
+        "mobile": [
+          {
+            "src": "./assets/optimized/2b6171435744e5af-mobile-01.jpg",
+            "width": 900,
+            "height": 1069
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-mobile-02.jpg",
+            "width": 900,
+            "height": 1069
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-mobile-03.jpg",
+            "width": 900,
+            "height": 1069
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-mobile-04.jpg",
+            "width": 900,
+            "height": 1069
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-mobile-05.jpg",
+            "width": 900,
+            "height": 1069
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-mobile-06.jpg",
+            "width": 900,
+            "height": 1069
+          }
+        ],
+        "desktop": [
+          {
+            "src": "./assets/optimized/2b6171435744e5af-desktop-01.jpg",
+            "width": 1600,
+            "height": 1900
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-desktop-02.jpg",
+            "width": 1600,
+            "height": 1901
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-desktop-03.jpg",
+            "width": 1600,
+            "height": 1901
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-desktop-04.jpg",
+            "width": 1600,
+            "height": 1900
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-desktop-05.jpg",
+            "width": 1600,
+            "height": 1900
+          },
+          {
+            "src": "./assets/optimized/2b6171435744e5af-desktop-06.jpg",
+            "width": 1600,
+            "height": 1901
+          }
+        ]
+      }
     },
     {
       "id": "sample-type",
@@ -27,7 +94,64 @@
       "image": "./assets/published/d1477d3a5ebd6e739d5a07ce.jpg",
       "published": true,
       "coverImage": "./assets/published/36f906d6fa91639502b091f6.webp",
-      "detailImage": "./assets/published/d1477d3a5ebd6e739d5a07ce.jpg"
+      "detailImage": "./assets/published/d1477d3a5ebd6e739d5a07ce.jpg",
+      "coverMobile": "./assets/optimized/36f906d6fa916395-cover-mobile.jpg",
+      "detailVariants": {
+        "mobile": [
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-mobile-01.jpg",
+            "width": 900,
+            "height": 1045
+          },
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-mobile-02.jpg",
+            "width": 900,
+            "height": 1045
+          },
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-mobile-03.jpg",
+            "width": 900,
+            "height": 1045
+          },
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-mobile-04.jpg",
+            "width": 900,
+            "height": 1045
+          },
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-mobile-05.jpg",
+            "width": 900,
+            "height": 1045
+          }
+        ],
+        "desktop": [
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-desktop-01.jpg",
+            "width": 1600,
+            "height": 1858
+          },
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-desktop-02.jpg",
+            "width": 1600,
+            "height": 1858
+          },
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-desktop-03.jpg",
+            "width": 1600,
+            "height": 1858
+          },
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-desktop-04.jpg",
+            "width": 1600,
+            "height": 1858
+          },
+          {
+            "src": "./assets/optimized/d1477d3a5ebd6e73-desktop-05.jpg",
+            "width": 1600,
+            "height": 1858
+          }
+        ]
+      }
     },
     {
       "id": "04d0545f-6031-4f67-ad5c-9eb1d952842a",
@@ -37,7 +161,64 @@
       "image": "./assets/published/5e453c03b4b8470a261ad602.jpg",
       "published": true,
       "coverImage": "./assets/published/823aa670cada4f986d39d29b.webp",
-      "detailImage": "./assets/published/5e453c03b4b8470a261ad602.jpg"
+      "detailImage": "./assets/published/5e453c03b4b8470a261ad602.jpg",
+      "coverMobile": "./assets/optimized/823aa670cada4f98-cover-mobile.jpg",
+      "detailVariants": {
+        "mobile": [
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-mobile-01.jpg",
+            "width": 900,
+            "height": 1045
+          },
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-mobile-02.jpg",
+            "width": 900,
+            "height": 1045
+          },
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-mobile-03.jpg",
+            "width": 900,
+            "height": 1045
+          },
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-mobile-04.jpg",
+            "width": 900,
+            "height": 1045
+          },
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-mobile-05.jpg",
+            "width": 900,
+            "height": 1045
+          }
+        ],
+        "desktop": [
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-desktop-01.jpg",
+            "width": 1600,
+            "height": 1858
+          },
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-desktop-02.jpg",
+            "width": 1600,
+            "height": 1858
+          },
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-desktop-03.jpg",
+            "width": 1600,
+            "height": 1858
+          },
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-desktop-04.jpg",
+            "width": 1600,
+            "height": 1858
+          },
+          {
+            "src": "./assets/optimized/5e453c03b4b8470a-desktop-05.jpg",
+            "width": 1600,
+            "height": 1858
+          }
+        ]
+      }
     }
   ],
   "originalLettering": false,
@@ -56,5 +237,8 @@
       "body": "具备 3 年以上电商视觉设计经验，覆盖国内电商与 Etsy 跨境平台，能够独立完成从产品拍摄、精修到主图、详情页、场景图及短视频的全流程视觉制作。熟悉电商平台视觉规范，能够结合产品卖点、目标用户审美及运营需求制定视觉方案，具备良好的审美判断、执行能力与跨部门协作能力。\n\n熟练使用 Photoshop、llustrator、剪映、Premiere、After Effects 等工具，具备平面设计、视频剪辑及产品实拍能力。积极运用 GPT、DeepSeek 等 AI 工具辅助创意构思与内容制作，并持续探索 AI 在网站搭建、小程序开发及 Blender 三维建模中的应用。兼具设计思维与运营意识，能够从商品展示、内容推广和用户体验等角度优化视觉表达，推动创意落地。"
     }
   ],
-  "resumePortrait": "./assets/published/1bc8519e10bc512288e2133e.jpg"
+  "resumePortrait": "./assets/published/1bc8519e10bc512288e2133e.jpg",
+  "letteringMobile": "./assets/optimized/97b3af87a4fa0b69-lettering-mobile.png",
+  "flowerMobile": "./assets/optimized/c6c4eaaa356a1d82-flower-mobile.png",
+  "resumePortraitMobile": "./assets/optimized/1bc8519e10bc5122-resumePortrait-mobile.jpg"
 }
