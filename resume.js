@@ -1,4 +1,4 @@
-import {loadContent,isLocalSite} from './content-store.js?v=cover-2';
+import {loadContent,isLocalSite} from './content-store.js?v=cover-3';
 const preview=new URLSearchParams(location.search).get('preview')==='1';
 if (preview) document.querySelector('#resume-back').href='./index.html?preview=1';
 const content=await loadContent(preview || isLocalSite).catch(()=>null);

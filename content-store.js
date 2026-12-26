@@ -17,7 +17,7 @@ export async function loadContent(preview=false) {
     const draft=await readDraft().catch(()=>null);
     if (draft) return draft;
   }
-  const response=await fetch('./portfolio-content.json');
+  const response=await fetch('./portfolio-content.json', {cache:'no-cache'});
   if (!response.ok) throw Error('Content unavailable');
   return response.json();
 }

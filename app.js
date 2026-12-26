@@ -1,5 +1,5 @@
 import {mountHeroWarp} from './hero-warp.js';
-import {loadContent,isLocalSite} from './content-store.js?v=cover-2';
+import {loadContent,isLocalSite} from './content-store.js?v=cover-3';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const escapeHTML = (value = '') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
