@@ -4,6 +4,8 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const escapeHTML = (value = '') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const copy = value => structuredClone(value);
+const mobileImages = matchMedia('(max-width: 767px)');
+const deviceImage = (desktop, mobile) => mobileImages.matches && mobile ? mobile : desktop;
 const defaults = {
   title: 'Portfolio', useArtwork: true, lettering: './assets/hero-lettering.png',
   flower: './assets/hero-flower.png', sound: './assets/flower-background.mp3', soundEnabled: true, soundRevision: 2,
@@ -121,7 +123,8 @@ function setupLettering() {
   }
   const h = document.createElement('h1'); h.className = 'sr-only'; h.textContent = data.title;
   const fallback = document.createElement('img');
-  fallback.className = 'letter-image'; fallback.alt = ''; fallback.src = data.lettering;
+  const letteringSource = deviceImage(data.lettering, data.letteringMobile);
+  fallback.className = 'letter-image'; fallback.alt = ''; fallback.src = letteringSource;
   holder.append(h, fallback);
   const img = new Image();
   let disposed = false, unmount = () => {};
@@ -129,7 +132,7 @@ function setupLettering() {
     if (!disposed) unmount = mountHeroWarp(holder,img,fallback,reduced,finePointer);
   };
   img.onerror = () => toast('文字图片无法加载，请在编辑中替换');
-  img.src = data.lettering;
+  img.src = letteringSource;
   letteringCleanup = () => {disposed=true; unmount();};
 }
 
@@ -150,14 +153,16 @@ function configureSound() {
   const wasPlaying = !audio.paused;
   currentSound = next;
   audio.pause();
-  if (next) audio.src = next;
-  else audio.removeAttribute('src');
+  audio.removeAttribute('src');
+  // The track is requested only after the visitor presses the flower.
+  if (wasPlaying && next) audio.src = next;
   updateSoundControl();
   if (wasPlaying && next) audio.play().catch(() => toast('请点击花朵继续播放'));
 }
 $('#flower').addEventListener('click', async () => {
   if (!currentSound) return;
   if (!audio.paused) {audio.pause(); return;}
+  if (!audio.getAttribute('src')) audio.src = currentSound;
   try {await audio.play();}
   catch {toast('音频无法播放，请检查音效设置');}
 });
@@ -175,7 +180,11 @@ function renderProjects() {
   $('#filters').innerHTML = categories.map(c => `<button type="button" aria-pressed="${c === category}" data-category="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join('');
   $$('#filters button').forEach(b => b.onclick = () => {category = b.dataset.category; renderProjects();});
   const visible = projects.filter(p => category === '全部' || p.category === category);
-  $('#projects').innerHTML = visible.length ? visible.map(p => { const cover = p.coverImage ?? p.image; return `<div class="project-slot"><button type="button" class="project-card" data-id="${escapeHTML(p.id)}"><span class="card-inner">${cover ? `<img class="project-cover" src="${escapeHTML(cover)}" alt="">` : `<span class="cover-placeholder" aria-hidden="true">✳</span>`}<span class="card-info"><small>${escapeHTML(p.category)}</small><strong>${escapeHTML(p.title)}</strong><span class="card-view">查看项目 ↗</span></span></span></button></div>`; }).join('') : '<p>暂无作品。</p>';
+  $('#projects').innerHTML = visible.length ? visible.map(p => {
+    const cover = p.coverImage ?? p.image;
+    const image = cover ? `<picture class="cover-picture">${p.coverMobile ? `<source media="(max-width: 767px)" srcset="${escapeHTML(p.coverMobile)}">` : ''}<img class="project-cover" src="${escapeHTML(cover)}" alt="" loading="lazy" decoding="async"></picture>` : '<span class="cover-placeholder" aria-hidden="true">✳</span>';
+    return `<div class="project-slot"><button type="button" class="project-card" data-id="${escapeHTML(p.id)}"><span class="card-inner">${image}<span class="card-info"><small>${escapeHTML(p.category)}</small><strong>${escapeHTML(p.title)}</strong><span class="card-view">查看项目 ↗</span></span></span></button></div>`;
+  }).join('') : '<p>暂无作品。</p>';
   $$('.project-card').forEach(b => {
     const slot = b.closest('.project-slot');
     slot.onpointermove = e => {
@@ -196,12 +205,19 @@ function renderProjects() {
       const p = projects.find(p => p.id === b.dataset.id);
       if (!p) return;
       const detail = p.detailImage ?? p.image;
+      const variants = p.detailVariants;
+      const pieces = Array.isArray(variants?.desktop) ? variants.desktop : [];
+      const detailMarkup = pieces.length ? pieces.map((piece, i) => {
+        const mobile = variants.mobile?.[i];
+        const source = mobile ? `<source media="(max-width: 767px)" srcset="${escapeHTML(mobile.src)}" width="${Number(mobile.width)}" height="${Number(mobile.height)}">` : '';
+        return `<picture class="detail-piece">${source}<img class="detail-image" src="${escapeHTML(piece.src)}" width="${Number(piece.width)}" height="${Number(piece.height)}" loading="${i ? 'lazy' : 'eager'}" decoding="async" alt="${escapeHTML(p.title)}详情第 ${i + 1} 段"></picture>`;
+      }).join('') : detail ? `<img class="detail-image" src="${escapeHTML(detail)}" alt="${escapeHTML(p.title)}完整作品详情图" decoding="async">` : '';
       $('#project-detail').innerHTML = `<header class="detail-heading">
         <p class="eyebrow">${escapeHTML(p.category)}</p>
         <h2 id="detail-title">${escapeHTML(p.title)}</h2>
         <p class="detail-summary">${escapeHTML(p.summary)}</p>
       </header>
-      ${detail ? `<img class="detail-image" src="${escapeHTML(detail)}" alt="${escapeHTML(p.title)}完整作品详情图">` : ''}`;
+      ${detailMarkup}`;
       const dialog=$('#project-dialog');
       dialog.showModal();
       dialog.scrollTop=0;
@@ -222,8 +238,9 @@ function renderSite() {
   flowerSrc.onload = () => {
     if (!flowerDisposed) unmountFlower = mountHeroWarp($('#flower'),flowerSrc,flowerImage,reduced,finePointer,{noHover:true});
   };
-  flowerImage.src = data.flower;
-  flowerSrc.src = data.flower;
+  const flowerSource = deviceImage(data.flower, data.flowerMobile);
+  flowerImage.src = flowerSource;
+  flowerSrc.src = flowerSource;
   flowerCleanup = () => {flowerDisposed = true; unmountFlower();};
   configureSound();
   $('#about-copy').textContent = data.about;
@@ -249,6 +266,7 @@ async function init() {
   renderSite();
 }
 init();
+mobileImages.addEventListener('change', renderSite);
 
 // The interactive controls follow the same passing scroll wave.
 {

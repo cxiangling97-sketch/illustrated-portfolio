@@ -18,7 +18,10 @@ const portrait=$('#portrait-image');
 if (content?.resumePortrait) {
   portrait.onload=()=>{portrait.hidden=false;$('#portrait-empty').hidden=true;};
   portrait.onerror=()=>{$('#portrait-empty').textContent='图片暂时无法加载';};
-  portrait.src=content.resumePortrait;
+  const mobile=matchMedia('(max-width: 767px)');
+  const updatePortrait=()=>{portrait.src=mobile.matches && content.resumePortraitMobile ? content.resumePortraitMobile : content.resumePortrait;};
+  mobile.addEventListener('change',updatePortrait);
+  updatePortrait();
 }
 const cards=resumeCards(content);
 let current=0, animating=false;

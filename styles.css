@@ -198,6 +198,8 @@ body:has(#project-dialog[open]){overflow:hidden}
 .detail-heading h2{font-size:clamp(32px,4vw,54px);line-height:1.12}
 .detail-summary{font-size:18px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .detail-image{display:block;max-width:100%;height:auto;width:auto;margin:0 auto}
+.cover-picture,.detail-piece{display:block}
+.detail-piece .detail-image{width:100%;max-width:100%}
 @media(min-width:768px) and (max-width:1024px){
   #project-detail{padding-inline:32px}
 }
