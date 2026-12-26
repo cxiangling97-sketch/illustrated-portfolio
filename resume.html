@@ -1,13 +1,42 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>我的简历 · Portfolio</title><link rel="stylesheet" href="./styles.css"></head>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1e2bf">
+  <title>我的简历 · Portfolio</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./resume.css?v=stack-1">
+</head>
 <body class="resume-page">
-<nav class="resume-nav"><a id="resume-back" href="./index.html">← 返回作品集</a></nav>
-<main class="resume-content">
-<h1 class="sr-only">我的简历</h1>
-<img id="resume-image" alt="我的简历" hidden>
-<p id="resume-empty">简历图片准备中。</p>
-</main>
-<script type="module" src="./resume.js?v=cover-3"></script>
+  <nav class="resume-navigation" aria-label="网站导航">
+    <div class="resume-nav-inner">
+      <a id="resume-back" href="./index.html">← 返回作品集</a>
+      <a id="resume-edit" href="./.local-editor/index.html#resume-editor" hidden>编辑简历</a>
+      <button id="resume-menu" type="button" aria-expanded="false" aria-controls="resume-links">☰ 菜单</button>
+      <div id="resume-links">
+        <a data-home-link="home" href="./index.html#home">首页</a>
+        <a data-home-link="work" href="./index.html#work">作品</a>
+        <a data-home-link="about" href="./index.html#about">关于</a>
+        <a data-home-link="contact" href="./index.html#contact">联系</a>
+        <a href="./resume.html" aria-current="page" id="resume-current">简历</a>
+      </div>
+    </div>
+  </nav>
+  <main class="resume-layout">
+    <h1 class="sr-only">我的简历</h1>
+    <div class="resume-portrait" id="resume-portrait">
+      <img id="portrait-image" alt="个人展示图片" hidden>
+      <span id="portrait-empty">个人图片</span>
+    </div>
+    <section class="resume-deck" aria-label="简历卡片">
+      <div id="resume-stack" class="resume-stack" aria-live="polite"></div>
+      <div class="resume-deck-controls">
+        <span id="resume-position"></span>
+        <button id="resume-next" type="button" disabled aria-label="循环切换到下一张卡片"><span class="next-label">下一张</span> <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./resume.js?v=stack-1"></script>
 </body>
 </html>

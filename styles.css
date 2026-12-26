@@ -156,3 +156,54 @@ dialog img{width:100%;border-radius:12px}
 .flower .hero-warp{position:absolute;left:0;bottom:0;width:100%;height:auto;max-width:none;pointer-events:none}
 .hero-actions .pill{transform:scaleY(var(--action-stretch,1));transform-origin:center}
 .hero-actions .pill:active{transform:scaleY(var(--action-stretch,1)) scale(.98)}
+
+/* All homepage covers share a 4:5 frame. Details retain their original size. */
+.project-card{height:100%}
+.card-inner{display:flex;flex-direction:column;height:100%}
+.project-card .project-cover,.project-card .cover-placeholder{width:100%;aspect-ratio:4/5;flex:none;background:#f4d96d}
+.project-card .project-cover{height:auto;object-fit:contain}
+.project-card .cover-placeholder{color:#822549;background:#f2a7bc}
+.card-info{display:grid;grid-template-rows:20px 56px 24px;gap:8px;padding:16px}
+.card-info small{margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card-info strong{font-size:23px;line-height:28px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.card-view{margin:0;line-height:24px}
+.editor .cover-thumb{width:120px;height:auto;max-height:none;aspect-ratio:4/5;object-fit:contain;background:#f4d96d}
+
+/* Tilt the entire card, including its background, image and text. */
+.project-slot{position:relative;min-width:0}
+.project-slot:hover,.project-slot:focus-within{z-index:1}
+.project-slot .project-card{width:100%;height:100%;transform:perspective(900px) rotateX(0deg) rotateY(0deg) scale(1);transition:transform .22s ease-out;transform-origin:center}
+.project-slot .project-card.is-tilted{transform:perspective(900px) rotateX(var(--card-rx,0deg)) rotateY(var(--card-ry,0deg)) scale(1.015)}
+.card-inner{transform:none;transition:none}
+@media(prefers-reduced-motion:reduce){
+  .project-slot .project-card,.project-slot .project-card.is-tilted{transform:none;transition:none}
+}
+
+/* Project details open at the top and scroll vertically through the full image. */
+body:has(#project-dialog[open]){overflow:hidden}
+#project-dialog{
+  position:fixed;inset:0;margin:0;width:100%;height:100vh;height:100dvh;
+  max-width:none;max-height:none;border:0;padding:0;
+  background:#f8f8f8;color:#151515;overflow:auto;overscroll-behavior:contain;
+}
+#project-dialog::backdrop{background:#141512}
+.detail-toolbar{
+  position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;
+  padding:16px 32px 8px;background:#f8f8f8;
+}
+#close-detail{margin:0;min-height:44px}
+#project-detail{width:100%;max-width:1200px;margin:0 auto;padding:16px 32px 48px}
+.detail-heading{max-width:720px;margin:0 0 24px;display:grid;gap:8px}
+.detail-heading p,.detail-heading h2{margin:0}
+.detail-heading h2{font-size:clamp(32px,4vw,54px);line-height:1.12}
+.detail-summary{font-size:18px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.detail-image{display:block;max-width:100%;height:auto;width:auto;margin:0 auto}
+@media(min-width:768px) and (max-width:1024px){
+  #project-detail{padding-inline:32px}
+}
+@media(max-width:767px){
+  .detail-toolbar{padding:8px 16px 8px}
+  #project-detail{padding:8px 16px 32px}
+  .detail-heading{margin-bottom:16px}
+  .detail-summary{font-size:16px}
+}

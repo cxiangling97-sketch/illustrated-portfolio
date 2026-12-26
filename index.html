@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8f8">
   <title>Portfolio · 个人作品集</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=detail-6">
 </head>
 <body>
   <a class="skip" href="#navigation">跳至网站导航</a>
@@ -47,9 +47,14 @@
       <div class="section-inner"><span class="eyebrow">CONTACT</span><h2>保持联系</h2><div id="contact-actions" class="contact-actions"></div></div>
     </section>
   </main>
-  <dialog id="project-dialog"><div id="project-detail"></div><button id="close-detail" type="button">关闭详情</button></dialog>
+  <dialog id="project-dialog" aria-labelledby="detail-title">
+    <div class="detail-toolbar">
+      <button id="close-detail" type="button" autofocus>关闭项目 ×</button>
+    </div>
+    <article id="project-detail"></article>
+  </dialog>
   <audio id="hum" preload="auto"></audio>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./app.js?v=cover-3"></script>
+  <script type="module" src="./app.js?v=detail-6"></script>
 </body>
 </html>

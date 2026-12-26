@@ -175,21 +175,37 @@ function renderProjects() {
   $('#filters').innerHTML = categories.map(c => `<button type="button" aria-pressed="${c === category}" data-category="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join('');
   $$('#filters button').forEach(b => b.onclick = () => {category = b.dataset.category; renderProjects();});
   const visible = projects.filter(p => category === '全部' || p.category === category);
-  $('#projects').innerHTML = visible.length ? visible.map(p => { const cover = p.coverImage ?? p.image; return `<button type="button" class="project-card" data-id="${escapeHTML(p.id)}"><span class="card-inner">${cover ? `<img class="project-cover" src="${escapeHTML(cover)}" alt="">` : `<span class="cover-placeholder" aria-hidden="true">✳</span>`}<span class="card-info"><small>${escapeHTML(p.category)}</small><strong>${escapeHTML(p.title)}</strong><span class="card-view">查看项目 ↗</span></span></span></button>`; }).join('') : '<p>暂无作品。</p>';
+  $('#projects').innerHTML = visible.length ? visible.map(p => { const cover = p.coverImage ?? p.image; return `<div class="project-slot"><button type="button" class="project-card" data-id="${escapeHTML(p.id)}"><span class="card-inner">${cover ? `<img class="project-cover" src="${escapeHTML(cover)}" alt="">` : `<span class="cover-placeholder" aria-hidden="true">✳</span>`}<span class="card-info"><small>${escapeHTML(p.category)}</small><strong>${escapeHTML(p.title)}</strong><span class="card-view">查看项目 ↗</span></span></span></button></div>`; }).join('') : '<p>暂无作品。</p>';
   $$('.project-card').forEach(b => {
-    const inner = b.querySelector('.card-inner');
-    b.onpointermove = e => {
+    const slot = b.closest('.project-slot');
+    slot.onpointermove = e => {
       if (reduced.matches || !finePointer.matches) return;
-      const r = b.getBoundingClientRect(), x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5;
-      inner.style.transform = `rotateX(${-y*9}deg) rotateY(${x*9}deg) scale(1.015)`;
+      const r = slot.getBoundingClientRect();
+      const x = Math.max(-.5,Math.min(.5,(e.clientX-r.left)/r.width-.5));
+      const y = Math.max(-.5,Math.min(.5,(e.clientY-r.top)/r.height-.5));
+      b.style.setProperty('--card-rx',`${-y*9}deg`);
+      b.style.setProperty('--card-ry',`${x*9}deg`);
+      b.classList.add('is-tilted');
     };
-    b.onpointerleave = () => inner.style.transform = '';
+    slot.onpointerleave = () => {
+      b.classList.remove('is-tilted');
+      b.style.removeProperty('--card-rx');
+      b.style.removeProperty('--card-ry');
+    };
     b.onclick = () => {
       const p = projects.find(p => p.id === b.dataset.id);
       if (!p) return;
       const detail = p.detailImage ?? p.image;
-      $('#project-detail').innerHTML = `${detail ? `<img src="${escapeHTML(detail)}" alt="完整作品详情图">` : ''}<p class="eyebrow">${escapeHTML(p.category)}</p><h2>${escapeHTML(p.title)}</h2><p>${escapeHTML(p.summary)}</p>`;
-      $('#project-dialog').showModal();
+      $('#project-detail').innerHTML = `<header class="detail-heading">
+        <p class="eyebrow">${escapeHTML(p.category)}</p>
+        <h2 id="detail-title">${escapeHTML(p.title)}</h2>
+        <p class="detail-summary">${escapeHTML(p.summary)}</p>
+      </header>
+      ${detail ? `<img class="detail-image" src="${escapeHTML(detail)}" alt="${escapeHTML(p.title)}完整作品详情图">` : ''}`;
+      const dialog=$('#project-dialog');
+      dialog.showModal();
+      dialog.scrollTop=0;
+      $('#close-detail').focus({preventScroll:true});
     };
   });
 }
