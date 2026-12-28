@@ -1,9 +1,27 @@
+import {createMusicContinuity} from './music-continuity.js?v=1';
 import {loadContent,isLocalSite} from './content-store.js?v=stack-1';
 import {resumeCards} from './resume-content.js';
-import {mountArtworkCursor} from './cursor.js?v=art-2';
+import {mountArtworkCursor} from './cursor.js?v=bird-strike-2';
 mountArtworkCursor();
 const $=s=>document.querySelector(s);
 const preview=new URLSearchParams(location.search).get('preview')==='1';
+const embedded=new URLSearchParams(location.search).get('embedded')==='1' && window.parent!==window;
+if (embedded) {
+  document.body.classList.add('is-embedded');
+  document.addEventListener('click',e=>{
+    const a=e.target instanceof Element ? e.target.closest('a') : null;
+    if (!a || e.button!==0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.id==='resume-current') {e.preventDefault();return;}
+    if (a.id==='resume-back' || a.hasAttribute('data-home-link')) {
+      e.preventDefault();
+      parent.postMessage({type:'portfolio-resume-close',hash:a.dataset.homeLink ? '#'+a.dataset.homeLink : ''},location.origin);
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if (e.key==='Escape') parent.postMessage({type:'portfolio-resume-close'},location.origin);
+  });
+}
+
 if (preview) {
   if (isLocalSite) $('#resume-edit').hidden=false;
   $('#resume-back').href='./index.html?preview=1';
@@ -16,6 +34,36 @@ $('#resume-menu').onclick=()=>{
   $('#resume-links').classList.toggle('open',open);
 };
 const content=await loadContent(preview || isLocalSite).catch(()=>null);
+if (embedded) {
+  const audio=parent.document.querySelector('#hum'), toggle=$('.resume-music-toggle');
+  if (audio && content?.soundEnabled && content.sound) {
+    toggle.hidden=false;
+    const update=()=>{toggle.textContent=audio.paused ? '播放背景音乐' : '暂停背景音乐';};
+    audio.addEventListener('play',update);
+    audio.addEventListener('pause',update);
+    toggle.onclick=()=>parent.document.querySelector('#flower')?.click();
+    window.addEventListener('pagehide',()=>{
+      audio.removeEventListener('play',update);
+      audio.removeEventListener('pause',update);
+    },{once:true});
+    update();
+  }
+}
+if (!embedded && content?.soundEnabled && content.sound) {
+  const audio=$('#resume-audio'), toggle=$('.resume-music-toggle');
+  const continuity=createMusicContinuity(audio);
+  toggle.hidden=false;
+  const update=()=>{toggle.textContent=audio.paused ? '播放背景音乐' : '暂停背景音乐';};
+  audio.addEventListener('play',update);
+  audio.addEventListener('pause',update);
+  toggle.onclick=async()=>{
+    if (!audio.paused) {audio.pause();return;}
+    if (!audio.getAttribute('src')) audio.src=content.sound;
+    try {await audio.play();} catch {update();}
+  };
+  continuity.restore(content.sound);
+}
+
 const portrait=$('#portrait-image');
 if (content?.resumePortrait) {
   portrait.onload=()=>{portrait.hidden=false;$('#portrait-empty').hidden=true;};
@@ -53,11 +101,11 @@ function render() {
 function advance() {
   if (animating || cards.length<2) return;
   animating=true;next.disabled=true;
-  const front=stack.querySelector('[data-slot="0"]');
+  const front=stack.querySelector('[data-slot="0"] .resume-layer-content');
   const unlock=()=>{animating=false;next.disabled=false;};
   const finish=()=>{
     current=(current+1)%cards.length;render();
-    const incoming=stack.querySelector('[data-slot="0"]');
+    const incoming=stack.querySelector('[data-slot="0"] .resume-layer-content');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches && incoming?.animate) {
       const enter=incoming.animate([{opacity:.5,transform:'translate(10px,-10px)'},{opacity:1,transform:'translate(0,0)'}],{duration:180,easing:'ease-out'});
       enter.finished.then(unlock,unlock);

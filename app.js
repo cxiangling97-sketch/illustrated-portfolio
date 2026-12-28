@@ -1,5 +1,8 @@
+import {createMusicContinuity} from './music-continuity.js?v=1';
+import {mountResumeView} from './resume-view.js?v=1';
 import {mountHeroWarp,bindTouchFollow} from './hero-warp.js?v=touch-1';
-import {mountArtworkCursor} from './cursor.js?v=art-2';
+import {mountArtworkCursor} from './cursor.js?v=bird-strike-2';
+import {createProjectMotion} from './project-motion.js?v=1';
 import {loadContent,isLocalSite} from './content-store.js?v=cover-3';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -20,6 +23,8 @@ let data = copy(defaults), category = '全部';
 const isPreview = new URLSearchParams(location.search).get('preview') === '1';
 let toastTimer, letteringCleanup = () => {}, flowerCleanup = () => {};
 const audio = $('#hum');
+const musicContinuity = createMusicContinuity(audio);
+mountResumeView();
 
 function toast(message) {
   const el = $('#toast'); el.textContent = message; el.classList.add('visible');
@@ -28,6 +33,7 @@ function toast(message) {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 mountArtworkCursor();
+const projectMotion = createProjectMotion($('#project-dialog'));
 // Mouse, touch and pen share the same viewport coordinates.
 let eyeFrame = 0, eyePointer = null, eyeInput = '', touchActive = false;
 let eyeReleaseTimer;
@@ -64,7 +70,8 @@ function updateEyes() {
     const dx = eyePointer.x - (r.left + r.width/2);
     const dy = eyePointer.y - (r.top + r.height/2);
     const length = Math.hypot(dx,dy) || 1;
-    const distance = Math.min(r.width*(reduced.matches ? .22 : .33), length*.22);
+    const limit = p.closest('.flower-eyes') ? .30 : (reduced.matches ? .22 : .33);
+    const distance = Math.min(r.width*limit, length*.22);
     p.style.transform = `translate(${dx/length*distance}px,${dy/length*distance}px)`;
   });
 }
@@ -199,12 +206,15 @@ function updateSoundControl() {
   $('#flower').setAttribute('aria-pressed', String(playing));
   $('#flower').setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
   $('#sound-hint').textContent = playing ? '♫ 播放中 · 点击暂停' : '♫ 点击播放';
+  $('#detail-music-toggle').textContent = playing ? '暂停背景音乐' : '播放背景音乐';
 }
 function configureSound() {
   const next = data.soundEnabled ? (data.sound || '') : '';
   $('#flower').disabled = !next;
+  $('#detail-music-toggle').hidden = !next;
   if (next === currentSound) return;
   const wasPlaying = !audio.paused;
+  const firstSource = !currentSound;
   currentSound = next;
   audio.pause();
   audio.removeAttribute('src');
@@ -212,6 +222,7 @@ function configureSound() {
   if (wasPlaying && next) audio.src = next;
   updateSoundControl();
   if (wasPlaying && next) audio.play().catch(() => toast('请点击花朵继续播放'));
+  else if (firstSource && next) musicContinuity.restore(next);
 }
 $('#flower').addEventListener('click', async () => {
   if (!currentSound) return;
@@ -220,6 +231,7 @@ $('#flower').addEventListener('click', async () => {
   try {await audio.play();}
   catch {toast('音频无法播放，请检查音效设置');}
 });
+$('#detail-music-toggle').onclick = () => $('#flower').click();
 audio.addEventListener('play', updateSoundControl);
 audio.addEventListener('pause', updateSoundControl);
 audio.addEventListener('error', () => {
@@ -240,36 +252,7 @@ function renderProjects() {
     return `<div class="project-slot"><button type="button" class="project-card" data-id="${escapeHTML(p.id)}"><span class="card-inner">${image}<span class="card-info"><small>${escapeHTML(p.category)}</small><strong>${escapeHTML(p.title)}</strong><span class="card-view">查看项目 ↗</span></span></span></button></div>`;
   }).join('') : '<p>暂无作品。</p>';
   $$('.project-card').forEach(b => {
-    const slot = b.closest('.project-slot');
-    const tilt = (clientX,clientY) => {
-      if (reduced.matches) return;
-      const r = slot.getBoundingClientRect();
-      const x = Math.max(-.5,Math.min(.5,(clientX-r.left)/r.width-.5));
-      const y = Math.max(-.5,Math.min(.5,(clientY-r.top)/r.height-.5));
-      b.style.setProperty('--card-rx',`${-y*9}deg`);
-      b.style.setProperty('--card-ry',`${x*9}deg`);
-      b.classList.add('is-tilted');
-    };
-    const untilt = () => {
-      b.classList.remove('is-tilted');
-      b.style.removeProperty('--card-rx');
-      b.style.removeProperty('--card-ry');
-    };
-    let touchOrigin = null, draggedAt = 0, dragged = false;
-    bindTouchFollow(slot, (x,y) => {
-      if (!touchOrigin) touchOrigin = {x,y};
-      if (Math.hypot(x-touchOrigin.x,y-touchOrigin.y)>12) dragged = true;
-      tilt(x,y);
-    }, () => {
-      if (dragged) draggedAt = Date.now();
-      touchOrigin = null; dragged = false; untilt();
-    });
-    slot.onpointermove = e => {
-      if (finePointer.matches && e.pointerType === 'mouse') tilt(e.clientX,e.clientY);
-    };
-    slot.onpointerleave = e => {if (e.pointerType === 'mouse') untilt();};
     b.onclick = e => {
-      if (Date.now()-draggedAt < 500 && e.detail !== 0) {e.preventDefault(); return;}
       const p = projects.find(p => p.id === b.dataset.id);
       if (!p) return;
       const detail = p.detailImage ?? p.image;
@@ -287,13 +270,15 @@ function renderProjects() {
       </header>
       ${detailMarkup}`;
       const dialog=$('#project-dialog');
-      dialog.showModal();
-      dialog.scrollTop=0;
-      $('#close-detail').focus({preventScroll:true});
+      projectMotion.open(b, () => {
+        dialog.showModal();
+        dialog.scrollTop=0;
+        $('#close-detail').focus({preventScroll:true});
+      });
     };
   });
 }
-$('#close-detail').onclick = () => $('#project-dialog').close();
+$('#close-detail').onclick = () => projectMotion.close();
 function renderSite() {
   document.title = data.title + ' · 个人作品集';
   setupLettering();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8f8">
   <title>Portfolio · 个人作品集</title>
-  <link rel="stylesheet" href="./styles.css?v=touch-eyes-1">
+  <link rel="stylesheet" href="./styles.css?v=scene-music-1">
 </head>
 <body>
   <a class="skip" href="#navigation">跳至网站导航</a>
@@ -41,7 +41,16 @@
       </div>
     </section>
     <section id="about" class="section about-section">
-      <div class="section-inner"><span class="eyebrow">ABOUT</span><h2>关于我</h2><p id="about-copy"></p></div>
+      <div class="section-inner about-layout">
+        <div class="about-text"><span class="eyebrow">ABOUT</span><h2>关于我</h2><p id="about-copy"></p></div>
+        <div class="about-flower" aria-hidden="true">
+          <img src="./assets/about-flower-2.png" alt="" width="900" height="458" decoding="async">
+          <span class="eyes flower-eyes">
+            <i class="eye flower-eye-left"><i class="pupil"></i></i>
+            <i class="eye flower-eye-right"><i class="pupil"></i></i>
+          </span>
+        </div>
+      </div>
     </section>
     <section id="contact" class="section contact-section">
       <div class="section-inner"><span class="eyebrow">CONTACT</span><h2>保持联系</h2><div id="contact-actions" class="contact-actions"></div></div>
@@ -49,12 +58,13 @@
   </main>
   <dialog id="project-dialog" aria-labelledby="detail-title">
     <div class="detail-toolbar">
+      <button id="detail-music-toggle" type="button" hidden>播放背景音乐</button>
       <button id="close-detail" type="button" autofocus>关闭项目 ×</button>
     </div>
     <article id="project-detail"></article>
   </dialog>
   <audio id="hum" preload="none"></audio>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./app.js?v=touch-eyes-1"></script>
+  <script type="module" src="./app.js?v=scene-music-1"></script>
 </body>
 </html>
