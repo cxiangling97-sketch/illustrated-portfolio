@@ -9,6 +9,7 @@ export function mountArtworkCursor() {
   document.body.append(cursor);
   const image = cursor.querySelector('img');
   const root = document.documentElement;
+  const nativeMouse = matchMedia('(any-pointer: fine)');
   let mode = '', pending = null, lastTouch = 0;
   const editable = target => target instanceof Element &&
     !!target.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""]');
@@ -36,6 +37,8 @@ export function mountArtworkCursor() {
   }
   function pointerMove(e) {
     if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    // CSS handles a real mouse directly, including immediately after reload.
+    if (e.pointerType === 'mouse' && nativeMouse.matches) {hide();return;}
     if (e.pointerType === 'mouse' && Date.now()-lastTouch < 900) return;
     // Keep ordinary text selection and editing available.
     if (e.buttons && e.target instanceof Element && !e.target.closest('button,a')) {hide();return;}
@@ -50,6 +53,8 @@ export function mountArtworkCursor() {
   function touchEnd() {if (mode === 'touch') hide();}
   function leave(e) {if (!e.relatedTarget && mode !== 'touch') hide();}
   document.addEventListener('pointermove',pointerMove,{passive:true});
+  document.addEventListener('pointerover',pointerMove,{passive:true});
+  document.addEventListener('pointerdown',pointerMove,{passive:true});
   document.addEventListener('touchstart',touchMove,{passive:true});
   document.addEventListener('touchmove',touchMove,{passive:true});
   document.addEventListener('touchend',touchEnd,{passive:true});

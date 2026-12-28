@@ -1,5 +1,5 @@
 import {mountHeroWarp,bindTouchFollow} from './hero-warp.js?v=touch-1';
-import {mountArtworkCursor} from './cursor.js?v=art-1';
+import {mountArtworkCursor} from './cursor.js?v=art-2';
 import {loadContent,isLocalSite} from './content-store.js?v=cover-3';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];

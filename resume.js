@@ -1,6 +1,6 @@
 import {loadContent,isLocalSite} from './content-store.js?v=stack-1';
 import {resumeCards} from './resume-content.js';
-import {mountArtworkCursor} from './cursor.js?v=art-1';
+import {mountArtworkCursor} from './cursor.js?v=art-2';
 mountArtworkCursor();
 const $=s=>document.querySelector(s);
 const preview=new URLSearchParams(location.search).get('preview')==='1';
