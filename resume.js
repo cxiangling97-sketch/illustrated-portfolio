@@ -88,7 +88,19 @@ function makeLayer(index,slot) {
   const inner=document.createElement('div');inner.className='resume-layer-content';
   const title=document.createElement('h2');title.textContent=card.title || '未命名卡片';
   const body=document.createElement('p');body.textContent=card.body || '';
-  inner.append(title,body);layer.append(inner);
+  inner.append(title,body);
+  const rail=document.createElement('div');rail.className='resume-progress-rail';rail.setAttribute('aria-hidden','true');
+  const pill=document.createElement('span');pill.className='resume-progress-pill';rail.append(pill);
+  const updateProgress=()=>{
+    const maxScroll=Math.max(0,inner.scrollHeight-inner.clientHeight);
+    const progress=maxScroll ? inner.scrollTop/maxScroll : 0;
+    const travel=Math.max(0,rail.clientHeight-pill.offsetHeight);
+    pill.style.transform=`translateY(${travel*progress}px)`;
+    pill.style.opacity=String(Math.max(0,1-Math.abs(progress-.5)*2));
+  };
+  inner.addEventListener('scroll',updateProgress,{passive:true});
+  layer.append(inner,rail);
+  requestAnimationFrame(updateProgress);
   return layer;
 }
 function wrap(index) {return (index+cards.length)%cards.length;}
@@ -153,9 +165,12 @@ stack.addEventListener('touchend',e=>{
   }
 },{passive:true});
 stack.addEventListener('touchcancel',()=>{swipeStart=null;},{passive:true});
-stack.addEventListener('click',()=>{
+stack.addEventListener('click',e=>{
   if (Date.now()-swipeAt<500 || window.getSelection()?.toString()) return;
-  change(1);
+  const rect=stack.getBoundingClientRect();
+  const edge=Math.min(76,Math.max(52,rect.width*.12));
+  if (e.clientX<=rect.left+edge) change(-1);
+  else if (e.clientX>=rect.right-edge) change(1);
 });
 document.querySelector('.resume-deck').addEventListener('keydown',e=>{
   if (['ArrowRight','ArrowLeft','Enter',' '].includes(e.key)) {

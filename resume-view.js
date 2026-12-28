@@ -16,6 +16,7 @@ export function mountResumeView() {
     }
     const embedded=new URL('./resume.html',location.href);
     embedded.searchParams.set('embedded','1');
+    embedded.searchParams.set('v','resume-sides-1');
     if (new URL(url,location.href).searchParams.get('preview')==='1') embedded.searchParams.set('preview','1');
     frame.src=embedded.href;
     dialog.showModal();

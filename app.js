@@ -1,5 +1,5 @@
 import {createMusicContinuity} from './music-continuity.js?v=1';
-import {mountResumeView} from './resume-view.js?v=1';
+import {mountResumeView} from './resume-view.js?v=resume-sides-1';
 import {mountHeroWarp,bindTouchFollow} from './hero-warp.js?v=touch-1';
 import {mountArtworkCursor} from './cursor.js?v=bird-strike-2';
 import {createProjectMotion} from './project-motion.js?v=1';

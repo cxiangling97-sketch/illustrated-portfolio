@@ -99,3 +99,54 @@
   }
   .resume-layer h2{margin-bottom:14px}
 }
+
+/* Leave a clear, button-free click zone on each side of the card. */
+.resume-layer-content{
+  padding-left:clamp(76px,7.5vw,112px);
+  padding-right:clamp(76px,7.5vw,112px);
+}
+@media(min-width:768px) and (max-width:1024px){
+  .resume-layer-content{padding-inline:72px}
+}
+@media(max-width:767px){
+  .resume-layer-content{padding-inline:56px}
+}
+
+/* One small pill follows the text scroll; no visible track is drawn. */
+.resume-layer-content{
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+}
+.resume-layer-content::-webkit-scrollbar{display:none}
+.resume-progress-rail{
+  position:absolute;
+  z-index:4;
+  top:8%;
+  right:1.2%;
+  bottom:8%;
+  width:3.1%;
+  pointer-events:none;
+}
+.resume-progress-pill{
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:18%;
+  border-radius:999px;
+  background:url('./assets/resume-progress.png') center / 100% 100% no-repeat;
+  opacity:0;
+  will-change:transform,opacity;
+  transition:opacity 120ms linear;
+}
+@media(max-width:767px){
+  .resume-progress-rail{right:1.8%;width:3.6%}
+  .resume-progress-pill{height:15%}
+}
+
+/* Keep the progress marker entirely inside the rounded coloured card. */
+.resume-layer-content{
+  border-radius:5% / 8%;
+  overflow:auto;
+  clip-path:inset(0 round 5% / 8%);
+}
