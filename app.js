@@ -1,4 +1,5 @@
 import {mountHeroWarp,bindTouchFollow} from './hero-warp.js?v=touch-1';
+import {mountArtworkCursor} from './cursor.js?v=art-1';
 import {loadContent,isLocalSite} from './content-store.js?v=cover-3';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -26,6 +27,7 @@ function toast(message) {
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+mountArtworkCursor();
 // One page-wide pointer listener drives every visible pair of eyes.
 let eyeFrame = 0, eyePointer = null;
 function updateEyes() {
@@ -48,20 +50,12 @@ document.addEventListener('pointermove', e => {
   eyePointer = {x:e.clientX,y:e.clientY};
   if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
 }, {passive:true});
-const touchCursor = document.createElement('span');
-touchCursor.className = 'touch-cursor';
-touchCursor.setAttribute('aria-hidden','true');
-document.body.append(touchCursor);
-bindTouchFollow(document, (x,y,target) => {
+bindTouchFollow(document, (x,y) => {
   if (reduced.matches) return;
   eyePointer = {x,y};
-  const show = target instanceof Element && !!target.closest('.hero-lettering,.flower,.project-slot,.pill');
-  touchCursor.classList.toggle('visible',show);
-  touchCursor.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
   if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
 }, () => {
   eyePointer = null;
-  touchCursor.classList.remove('visible');
   if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
 });
 document.documentElement.addEventListener('pointerleave', () => {

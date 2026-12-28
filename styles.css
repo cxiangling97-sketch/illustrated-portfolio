@@ -200,12 +200,18 @@ body:has(#project-dialog[open]){overflow:hidden}
 .detail-image{display:block;max-width:100%;height:auto;width:auto;margin:0 auto}
 .cover-picture,.detail-piece{display:block}
 .detail-piece .detail-image{width:100%;max-width:100%}
-.touch-cursor{
-  position:fixed;left:0;top:0;width:32px;height:32px;border:2px solid #151515;
-  border-radius:50%;box-shadow:0 0 0 1px #fff9;pointer-events:none;z-index:10;
-  opacity:0;visibility:hidden;will-change:transform;
+.art-cursor{
+  position:fixed;left:0;top:0;width:44px;height:auto;pointer-events:none;
+  z-index:2147483647;visibility:hidden;will-change:transform;
+  transform:translate3d(var(--cursor-x,0px),var(--cursor-y,0px),0) translate(-3%,-7%);
 }
-.touch-cursor.visible{opacity:1;visibility:visible}
+.art-cursor img{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
+.art-cursor.visible{visibility:visible}
+html.art-cursor-ready,html.art-cursor-ready body *{cursor:none!important}
+html.art-cursor-ready :is(input,textarea,[contenteditable="true"],[contenteditable=""]){cursor:text!important}
+@media(min-width:768px) and (max-width:1024px){.art-cursor{width:38px}}
+@media(min-width:1025px) and (max-width:1366px) and (pointer:coarse){.art-cursor{width:38px}}
+@media(max-width:767px){.art-cursor{width:34px}}
 @media(pointer:coarse), (max-width:767px){
   .hero-lettering,.flower,.project-slot{touch-action:pan-y pinch-zoom}
 }
@@ -215,7 +221,6 @@ body:has(#project-dialog[open]){overflow:hidden}
   .email-pill.is-revealed .email-label{display:none}
   .email-pill.is-revealed .email-address{display:inline}
 }
-@media(prefers-reduced-motion:reduce){.touch-cursor{display:none}}
 @media(min-width:768px) and (max-width:1024px){
   #project-detail{padding-inline:32px}
 }
