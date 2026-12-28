@@ -73,50 +73,76 @@ if (content?.resumePortrait) {
   mobile.addEventListener('change',updatePortrait);
   updatePortrait();
 }
+
 const cards=resumeCards(content);
 let current=0, animating=false;
-const stack=$('#resume-stack'), next=$('#resume-next');
+const stack=$('#resume-stack'), next=$('#resume-next'), previous=$('#resume-prev');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const poses=['translate(0,0) rotate(0deg)','translate(5%,2%) rotate(2deg)','translate(8%,-4%) rotate(3deg)'];
+function makeLayer(index,slot) {
+  const card=cards[index];
+  const layer=document.createElement('article');
+  layer.className='resume-layer';
+  layer.dataset.slot=slot;
+  if (slot) layer.setAttribute('aria-hidden','true');
+  const inner=document.createElement('div');inner.className='resume-layer-content';
+  const title=document.createElement('h2');title.textContent=card.title || '未命名卡片';
+  const body=document.createElement('p');body.textContent=card.body || '';
+  inner.append(title,body);layer.append(inner);
+  return layer;
+}
+function wrap(index) {return (index+cards.length)%cards.length;}
 function render() {
   stack.replaceChildren();
   if (!cards.length) {
     const p=document.createElement('p');p.textContent='暂无简历卡片。';stack.append(p);
-    next.hidden=true;$('#resume-position').textContent='';return;
+    next.hidden=previous.hidden=true;$('#resume-position').textContent='';return;
   }
-  const count=Math.min(3,cards.length);
-  for (let slot=0;slot<count;slot++) {
-    const card=cards[(current+slot)%cards.length];
-    const layer=document.createElement('article');
-    layer.className='resume-layer';
-    layer.dataset.slot=slot;
-    if (slot) layer.setAttribute('aria-hidden','true');
-    const inner=document.createElement('div');inner.className='resume-layer-content';
-    const title=document.createElement('h2');title.textContent=card.title || '未命名卡片';
-    const body=document.createElement('p');body.textContent=card.body || '';
-    inner.append(title,body);layer.append(inner);stack.append(layer);
-  }
+  // Keep three pieces of paper visible even when there are fewer than three entries.
+  for (let slot=0;slot<3;slot++) stack.append(makeLayer(wrap(current+slot),slot));
   $('#resume-position').textContent=(current+1)+' / '+cards.length;
-  next.hidden=cards.length<2;
-  next.disabled=animating;
+  next.hidden=previous.hidden=cards.length<2;
+  next.disabled=previous.disabled=animating;
 }
-function advance() {
+function change(direction) {
   if (animating || cards.length<2) return;
-  animating=true;next.disabled=true;
-  const front=stack.querySelector('[data-slot="0"] .resume-layer-content');
-  const unlock=()=>{animating=false;next.disabled=false;};
+  const layers=[...stack.querySelectorAll('.resume-layer')];
+  if (layers.length<3) return;
+  animating=true;next.disabled=previous.disabled=true;
+  const destination=wrap(current+direction);
   const finish=()=>{
-    current=(current+1)%cards.length;render();
-    const incoming=stack.querySelector('[data-slot="0"] .resume-layer-content');
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && incoming?.animate) {
-      const enter=incoming.animate([{opacity:.5,transform:'translate(10px,-10px)'},{opacity:1,transform:'translate(0,0)'}],{duration:180,easing:'ease-out'});
-      enter.finished.then(unlock,unlock);
-    } else unlock();
+    current=destination;animating=false;render();
   };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !front?.animate) {finish();return;}
-  const animation=front.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:'translateY(20px)'}],{duration:240,easing:'ease-in-out'});
-  animation.finished.then(finish,finish);
+  if (reduced.matches || !layers[0].animate) {finish();return;}
+  const [front,middle,back]=layers;
+  const animations=[];
+  const animate=(el,frames,options={})=>{
+    const a=el.animate(frames,{duration:420,easing:'cubic-bezier(.22,.75,.22,1)',fill:'both',...options});
+    animations.push(a);return a;
+  };
+  const reveal=layer=>{
+    layer.classList.add('is-entering');
+    animate(layer.querySelector('.resume-layer-content'),[{opacity:0},{opacity:1}],{duration:260,delay:120});
+  };
+  if (direction>0) {
+    front.style.zIndex='4';middle.style.zIndex='5';
+    reveal(middle);
+    animate(front,[{transform:poses[0],opacity:1},{transform:'translate(-12%,8%) rotate(-4deg) scale(.97)',opacity:0}]);
+    animate(middle,[{transform:poses[1]},{transform:poses[0]}]);
+    animate(back,[{transform:poses[2]},{transform:poses[1]}]);
+  } else {
+    const incoming=makeLayer(destination,1);
+    stack.append(incoming);incoming.style.zIndex='5';reveal(incoming);
+    front.style.zIndex='4';
+    animate(incoming,[{transform:'translate(-12%,8%) rotate(-4deg) scale(.97)',opacity:0},{transform:poses[0],opacity:1}]);
+    animate(front,[{transform:poses[0]},{transform:poses[1]}]);
+    animate(middle,[{transform:poses[1]},{transform:poses[2],opacity:0}]);
+    animate(back,[{opacity:1},{opacity:0}]);
+  }
+  Promise.allSettled(animations.map(a=>a.finished)).then(finish);
 }
-next.onclick=advance;
-// A horizontal swipe advances the deck while vertical movement still scrolls.
+next.onclick=()=>change(1);
+previous.onclick=()=>change(-1);
 let swipeStart=null, swipeAt=0;
 stack.addEventListener('touchstart',e=>{
   if (e.touches.length!==1) {swipeStart=null;return;}
@@ -124,17 +150,20 @@ stack.addEventListener('touchstart',e=>{
 },{passive:true});
 stack.addEventListener('touchend',e=>{
   if (!swipeStart) return;
-  const t=e.changedTouches[0], dx=t.clientX-swipeStart.x, dy=t.clientY-swipeStart.y;
+  const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
   swipeStart=null;
   if (Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.4) {
-    swipeAt=Date.now();advance();
+    swipeAt=Date.now();change(dx<0 ? 1 : -1);
   }
 },{passive:true});
 stack.addEventListener('touchcancel',()=>{swipeStart=null;},{passive:true});
-// The exposed right edge is also a pointer target.
-stack.addEventListener('click',e=>{
-  if (Date.now()-swipeAt<500) return;
-  const r=stack.getBoundingClientRect();
-  if (e.clientX>=r.right-44) advance();
+stack.addEventListener('click',()=>{
+  if (Date.now()-swipeAt<500 || window.getSelection()?.toString()) return;
+  change(1);
+});
+document.querySelector('.resume-deck').addEventListener('keydown',e=>{
+  if (e.key==='ArrowRight' || e.key==='ArrowLeft') {
+    e.preventDefault();change(e.key==='ArrowRight' ? 1 : -1);
+  }
 });
 render();
