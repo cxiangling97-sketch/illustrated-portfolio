@@ -121,6 +121,7 @@ dialog img{width:100%;border-radius:12px}
 }
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .pupil{transition:transform 100ms ease-out}
+.eyes.is-touch-tracking .pupil{transition:none}
 @media(max-width:767px){
   .navigation{position:absolute;top:0;left:0;width:100%;z-index:4}
   .hero-stage{padding-top:80px}

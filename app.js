@@ -28,12 +28,35 @@ function toast(message) {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 mountArtworkCursor();
-// One page-wide pointer listener drives every visible pair of eyes.
-let eyeFrame = 0, eyePointer = null;
+// Mouse, touch and pen share the same viewport coordinates.
+let eyeFrame = 0, eyePointer = null, eyeInput = '', touchActive = false;
+let eyeReleaseTimer;
+function scheduleEyes() {
+  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+}
+function setEyes(x,y,input) {
+  clearTimeout(eyeReleaseTimer);
+  eyePointer = {x,y};
+  eyeInput = input;
+  scheduleEyes();
+}
+function resetEyes() {
+  clearTimeout(eyeReleaseTimer);
+  eyePointer = null;
+  eyeInput = '';
+  scheduleEyes();
+}
+function releaseTouchEyes() {
+  touchActive = false;
+  // Keep the last tap visible briefly before returning to the centre.
+  clearTimeout(eyeReleaseTimer);
+  eyeReleaseTimer = setTimeout(resetEyes, 1000);
+}
 function updateEyes() {
   eyeFrame = 0;
   $$('.pupil').forEach(p => {
-    if (!eyePointer || reduced.matches || !finePointer.matches) {
+    p.parentElement.parentElement.classList.toggle('is-touch-tracking', eyeInput === 'touch' || eyeInput === 'pen');
+    if (!eyePointer || (reduced.matches && eyeInput === 'mouse')) {
       p.style.transform = ''; return;
     }
     const r = p.parentElement.getBoundingClientRect();
@@ -41,33 +64,47 @@ function updateEyes() {
     const dx = eyePointer.x - (r.left + r.width/2);
     const dy = eyePointer.y - (r.top + r.height/2);
     const length = Math.hypot(dx,dy) || 1;
-    const distance = Math.min(r.width*.31, length*.22);
+    const distance = Math.min(r.width*(reduced.matches ? .22 : .33), length*.22);
     p.style.transform = `translate(${dx/length*distance}px,${dy/length*distance}px)`;
   });
 }
-document.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || reduced.matches || !finePointer.matches) return;
-  eyePointer = {x:e.clientX,y:e.clientY};
-  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+function followEyePointer(e) {
+  if (e.pointerType === 'touch') {
+    if (!touchActive) setEyes(e.clientX,e.clientY,'touch');
+    return;
+  }
+  if (e.pointerType === 'pen' && !touchActive) {
+    setEyes(e.clientX,e.clientY,'pen');
+  } else if (e.pointerType === 'mouse' && !reduced.matches) {
+    setEyes(e.clientX,e.clientY,'mouse');
+  }
+}
+document.addEventListener('pointermove', followEyePointer, {passive:true});
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') setEyes(e.clientX,e.clientY,'touch');
+  else followEyePointer(e);
+}, {passive:true});
+document.addEventListener('pointerup', e => {
+  if (e.pointerType === 'touch' && !touchActive) releaseTouchEyes();
+}, {passive:true});
+document.addEventListener('pointercancel', e => {
+  if (e.pointerType === 'touch' && !touchActive) releaseTouchEyes();
 }, {passive:true});
 bindTouchFollow(document, (x,y) => {
-  if (reduced.matches) return;
-  eyePointer = {x,y};
-  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+  touchActive = true;
+  setEyes(x,y,'touch');
 }, () => {
-  eyePointer = null;
-  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+  releaseTouchEyes();
 });
-document.documentElement.addEventListener('pointerleave', () => {
-  eyePointer = null;
-  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+document.documentElement.addEventListener('pointerleave', e => {
+  if (e.pointerType === 'mouse' || e.pointerType === 'pen') resetEyes();
 });
 window.addEventListener('blur', () => {
-  eyePointer = null;
-  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+  touchActive = false;
+  resetEyes();
 });
 window.addEventListener('scroll', () => {
-  if (eyePointer && !eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+  if (eyePointer) scheduleEyes();
 }, {passive:true});
 
 function actionMarkup() {
