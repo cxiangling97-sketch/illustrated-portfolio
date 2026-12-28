@@ -76,7 +76,7 @@ if (content?.resumePortrait) {
 
 const cards=resumeCards(content);
 let current=0, animating=false;
-const stack=$('#resume-stack'), next=$('#resume-next'), previous=$('#resume-prev');
+const stack=$('#resume-stack');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const poses=['translate(0,0) rotate(0deg)','translate(5%,2%) rotate(2deg)','translate(8%,-4%) rotate(3deg)'];
 function makeLayer(index,slot) {
@@ -96,19 +96,17 @@ function render() {
   stack.replaceChildren();
   if (!cards.length) {
     const p=document.createElement('p');p.textContent='暂无简历卡片。';stack.append(p);
-    next.hidden=previous.hidden=true;$('#resume-position').textContent='';return;
+    $('#resume-position').textContent='';return;
   }
   // Keep three pieces of paper visible even when there are fewer than three entries.
   for (let slot=0;slot<3;slot++) stack.append(makeLayer(wrap(current+slot),slot));
   $('#resume-position').textContent=(current+1)+' / '+cards.length;
-  next.hidden=previous.hidden=cards.length<2;
-  next.disabled=previous.disabled=animating;
 }
 function change(direction) {
   if (animating || cards.length<2) return;
   const layers=[...stack.querySelectorAll('.resume-layer')];
   if (layers.length<3) return;
-  animating=true;next.disabled=previous.disabled=true;
+  animating=true;
   const destination=wrap(current+direction);
   const finish=()=>{
     current=destination;animating=false;render();
@@ -141,8 +139,6 @@ function change(direction) {
   }
   Promise.allSettled(animations.map(a=>a.finished)).then(finish);
 }
-next.onclick=()=>change(1);
-previous.onclick=()=>change(-1);
 let swipeStart=null, swipeAt=0;
 stack.addEventListener('touchstart',e=>{
   if (e.touches.length!==1) {swipeStart=null;return;}
@@ -162,8 +158,8 @@ stack.addEventListener('click',()=>{
   change(1);
 });
 document.querySelector('.resume-deck').addEventListener('keydown',e=>{
-  if (e.key==='ArrowRight' || e.key==='ArrowLeft') {
-    e.preventDefault();change(e.key==='ArrowRight' ? 1 : -1);
+  if (['ArrowRight','ArrowLeft','Enter',' '].includes(e.key)) {
+    e.preventDefault();change(e.key==='ArrowLeft' ? -1 : 1);
   }
 });
 render();

@@ -76,3 +76,26 @@
   .resume-deck-controls{position:static;transform:none;flex-direction:row;justify-content:center;margin-top:24px}
   #resume-next .next-label{display:inline}
 }
+
+/* Card navigation is available through clicks, swipes and the keyboard. */
+.resume-deck{padding-right:0}
+.resume-deck:focus-visible{outline:2px solid #967746;outline-offset:6px}
+.resume-layer-content{padding-right:clamp(20px,3vw,56px)}
+
+/* Keep Chinese text clear of the rounded card edges on smaller screens. */
+@media(min-width:768px) and (max-width:1024px){
+  .resume-layout{padding:32px max(28px,env(safe-area-inset-right)) 32px max(28px,env(safe-area-inset-left))}
+  .resume-deck{padding:24px 38px 24px 0}
+  .resume-layer-content{padding:32px 32px 36px;line-break:strict;overflow-wrap:anywhere}
+}
+@media(max-width:767px){
+  .resume-layout{
+    padding:24px max(20px,env(safe-area-inset-right)) 48px max(20px,env(safe-area-inset-left));
+  }
+  .resume-deck{padding:20px 34px 12px 0}
+  .resume-layer-content{
+    padding:26px 24px 32px;
+    line-break:strict;word-break:normal;overflow-wrap:anywhere;
+  }
+  .resume-layer h2{margin-bottom:14px}
+}

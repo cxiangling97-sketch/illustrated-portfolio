@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f1e2bf">
   <title>我的简历 · Portfolio</title>
   <link rel="stylesheet" href="./styles.css?v=scene-music-1">
-  <link rel="stylesheet" href="./resume.css?v=cards-3">
+  <link rel="stylesheet" href="./resume.css?v=cards-5">
 </head>
 <body class="resume-page">
   <nav class="resume-navigation" aria-label="网站导航">
@@ -30,16 +30,12 @@
       <img id="portrait-image" alt="个人展示图片" hidden>
       <span id="portrait-empty">个人图片</span>
     </div>
-    <section class="resume-deck" aria-label="简历卡片" tabindex="0">
+    <section class="resume-deck" aria-label="简历卡片，点击切换，使用左右方向键翻页" tabindex="0">
       <div id="resume-stack" class="resume-stack" aria-live="polite"></div>
-      <div class="resume-deck-controls">
-        <span id="resume-position"></span>
-        <button id="resume-prev" type="button" disabled aria-label="上一张卡片">←</button>
-        <button id="resume-next" type="button" disabled aria-label="循环切换到下一张卡片"><span class="next-label">下一张</span> <span aria-hidden="true">→</span></button>
-      </div>
+      <span id="resume-position" class="sr-only" aria-live="polite"></span>
     </section>
   </main>
   <audio id="resume-audio" preload="none" loop></audio>
-  <script type="module" src="./resume.js?v=cards-3"></script>
+  <script type="module" src="./resume.js?v=cards-4"></script>
 </body>
 </html>
