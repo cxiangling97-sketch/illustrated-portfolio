@@ -66,8 +66,24 @@ function advance() {
   animation.finished.then(finish,finish);
 }
 next.onclick=advance;
+// A horizontal swipe advances the deck while vertical movement still scrolls.
+let swipeStart=null, swipeAt=0;
+stack.addEventListener('touchstart',e=>{
+  if (e.touches.length!==1) {swipeStart=null;return;}
+  const t=e.touches[0];swipeStart={x:t.clientX,y:t.clientY};
+},{passive:true});
+stack.addEventListener('touchend',e=>{
+  if (!swipeStart) return;
+  const t=e.changedTouches[0], dx=t.clientX-swipeStart.x, dy=t.clientY-swipeStart.y;
+  swipeStart=null;
+  if (Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.4) {
+    swipeAt=Date.now();advance();
+  }
+},{passive:true});
+stack.addEventListener('touchcancel',()=>{swipeStart=null;},{passive:true});
 // The exposed right edge is also a pointer target.
 stack.addEventListener('click',e=>{
+  if (Date.now()-swipeAt<500) return;
   const r=stack.getBoundingClientRect();
   if (e.clientX>=r.right-44) advance();
 });

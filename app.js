@@ -1,4 +1,4 @@
-import {mountHeroWarp} from './hero-warp.js';
+import {mountHeroWarp,bindTouchFollow} from './hero-warp.js?v=touch-1';
 import {loadContent,isLocalSite} from './content-store.js?v=cover-3';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -48,6 +48,22 @@ document.addEventListener('pointermove', e => {
   eyePointer = {x:e.clientX,y:e.clientY};
   if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
 }, {passive:true});
+const touchCursor = document.createElement('span');
+touchCursor.className = 'touch-cursor';
+touchCursor.setAttribute('aria-hidden','true');
+document.body.append(touchCursor);
+bindTouchFollow(document, (x,y,target) => {
+  if (reduced.matches) return;
+  eyePointer = {x,y};
+  const show = target instanceof Element && !!target.closest('.hero-lettering,.flower,.project-slot,.pill');
+  touchCursor.classList.toggle('visible',show);
+  touchCursor.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
+  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+}, () => {
+  eyePointer = null;
+  touchCursor.classList.remove('visible');
+  if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
+});
 document.documentElement.addEventListener('pointerleave', () => {
   eyePointer = null;
   if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
@@ -67,7 +83,7 @@ function actionMarkup() {
 }
 function bindActions(root) {
   root.querySelectorAll('[data-email]').forEach(b => {
-    b.addEventListener('pointerleave', () => b.classList.remove('is-revealed'));
+    b.addEventListener('pointerleave', e => {if (e.pointerType === 'mouse' && finePointer.matches) b.classList.remove('is-revealed');});
     b.addEventListener('blur', () => b.classList.remove('is-revealed'));
     b.onclick = async e => {
       // Touch users can reveal the address first, then tap again to copy.
@@ -86,6 +102,10 @@ function bindActions(root) {
     };
   });
 }
+document.addEventListener('pointerdown', e => {
+  if (!(e.target instanceof Element) || e.target.closest('.email-pill')) return;
+  $$('.email-pill.is-revealed').forEach(b => b.classList.remove('is-revealed'));
+}, {passive:true});
 function setupLettering() {
   letteringCleanup();
   const holder = $('#lettering'); holder.replaceChildren();
@@ -98,14 +118,16 @@ function setupLettering() {
     }
     holder.append(h);
     const spans = [...h.children];
-    const move = e => {
-      if (reduced.matches || !finePointer.matches) return;
+    const follow = (x,y) => {
+      if (reduced.matches) return;
       spans.forEach(s => {
-        const r = s.getBoundingClientRect(), d = Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+        const r = s.getBoundingClientRect(), d = Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);
         s.style.transform = `scaleY(${1 + .24*Math.max(0,1-d/140)})`;
       });
     };
+    const move = e => {if (finePointer.matches && e.pointerType === 'mouse') follow(e.clientX,e.clientY);};
     const leave = () => spans.forEach(s => s.style.transform = '');
+    const stopTouch = bindTouchFollow(h,follow,leave);
     const scroll = () => {
       const r=holder.closest('.hero').getBoundingClientRect();
       const progress=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height*.9)));
@@ -116,6 +138,7 @@ function setupLettering() {
     h.addEventListener('pointermove',move); h.addEventListener('pointerleave',leave);
     window.addEventListener('scroll',scroll,{passive:true}); scroll();
     letteringCleanup = () => {
+      stopTouch();
       h.removeEventListener('pointermove',move); h.removeEventListener('pointerleave',leave);
       window.removeEventListener('scroll',scroll);
     };
@@ -187,21 +210,35 @@ function renderProjects() {
   }).join('') : '<p>暂无作品。</p>';
   $$('.project-card').forEach(b => {
     const slot = b.closest('.project-slot');
-    slot.onpointermove = e => {
-      if (reduced.matches || !finePointer.matches) return;
+    const tilt = (clientX,clientY) => {
+      if (reduced.matches) return;
       const r = slot.getBoundingClientRect();
-      const x = Math.max(-.5,Math.min(.5,(e.clientX-r.left)/r.width-.5));
-      const y = Math.max(-.5,Math.min(.5,(e.clientY-r.top)/r.height-.5));
+      const x = Math.max(-.5,Math.min(.5,(clientX-r.left)/r.width-.5));
+      const y = Math.max(-.5,Math.min(.5,(clientY-r.top)/r.height-.5));
       b.style.setProperty('--card-rx',`${-y*9}deg`);
       b.style.setProperty('--card-ry',`${x*9}deg`);
       b.classList.add('is-tilted');
     };
-    slot.onpointerleave = () => {
+    const untilt = () => {
       b.classList.remove('is-tilted');
       b.style.removeProperty('--card-rx');
       b.style.removeProperty('--card-ry');
     };
-    b.onclick = () => {
+    let touchOrigin = null, draggedAt = 0, dragged = false;
+    bindTouchFollow(slot, (x,y) => {
+      if (!touchOrigin) touchOrigin = {x,y};
+      if (Math.hypot(x-touchOrigin.x,y-touchOrigin.y)>12) dragged = true;
+      tilt(x,y);
+    }, () => {
+      if (dragged) draggedAt = Date.now();
+      touchOrigin = null; dragged = false; untilt();
+    });
+    slot.onpointermove = e => {
+      if (finePointer.matches && e.pointerType === 'mouse') tilt(e.clientX,e.clientY);
+    };
+    slot.onpointerleave = e => {if (e.pointerType === 'mouse') untilt();};
+    b.onclick = e => {
+      if (Date.now()-draggedAt < 500 && e.detail !== 0) {e.preventDefault(); return;}
       const p = projects.find(p => p.id === b.dataset.id);
       if (!p) return;
       const detail = p.detailImage ?? p.image;

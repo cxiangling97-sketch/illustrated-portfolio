@@ -11,6 +11,7 @@
 #portrait-empty{font-size:16px;color:#806d50}
 .resume-deck{grid-column:span 2;min-width:0;padding:28px 28px 0 0}
 .resume-stack{display:grid;position:relative;isolation:isolate;padding:0 24px 24px 0}
+.resume-stack{touch-action:pan-y pinch-zoom}
 .resume-layer{grid-area:1/1;min-width:0;position:relative;background:#d9c98b url('./assets/resume-card.png') center / 100% 100% no-repeat;border-radius:5%;box-shadow:3px 5px 9px #69582e35}
 .resume-layer[data-slot="0"]{z-index:3}
 .resume-layer[data-slot="1"]{z-index:2;transform:translate(12px,-12px) rotate(2deg)}

@@ -1,3 +1,37 @@
+// Observe a finger without blocking native scrolling, zooming or button clicks.
+export function bindTouchFollow(element, onMove, onEnd) {
+  let active = null;
+  const find = touches => Array.from(touches).find(t => t.identifier === active);
+  const start = event => {
+    if (active !== null || event.touches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    active = touch.identifier;
+    onMove(touch.clientX, touch.clientY, touch.target);
+  };
+  const move = event => {
+    if (active === null) return;
+    const touch = find(event.touches);
+    if (touch && event.touches.length === 1) onMove(touch.clientX, touch.clientY, touch.target);
+  };
+  const end = event => {
+    if (active === null || !find(event.changedTouches)) return;
+    active = null;
+    onEnd();
+  };
+  element.addEventListener('touchstart', start, {passive:true});
+  element.addEventListener('touchmove', move, {passive:true});
+  element.addEventListener('touchend', end, {passive:true});
+  element.addEventListener('touchcancel', end, {passive:true});
+  return () => {
+    element.removeEventListener('touchstart', start);
+    element.removeEventListener('touchmove', move);
+    element.removeEventListener('touchend', end);
+    element.removeEventListener('touchcancel', end);
+    if (active !== null) {active = null; onEnd();}
+  };
+}
+
 // Continuous image deformation with a scroll-driven vertical ink trail.
 export function mountHeroWarp(holder, image, fallback, reduced, finePointer, options = {}) {
   const canvas = document.createElement('canvas');
@@ -157,24 +191,43 @@ export function mountHeroWarp(holder, image, fallback, reduced, finePointer, opt
         ctx.globalAlpha=.10*(1-i/10)*amount/.20;
         ctx.drawImage(image,0,top-baseH*amount*i/8,cw,baseH);
       }
-      ctx.globalAlpha=1; ctx.drawImage(image,0,top,cw,baseH);
+      ctx.globalAlpha=1;
+      if (hover > .001) {
+        // Approximate the local stretch on devices without WebGL.
+        const strips = Math.min(finePointer.matches ? 120 : 48, cw);
+        for (let i=0;i<strips;i++) {
+          const x0=i*cw/strips, x1=(i+1)*cw/strips;
+          const dx=((i+.5)/strips-pointer[0])/.16;
+          const dy=(.5-pointer[1])/.28;
+          const scale=1+.24*hover*Math.exp(-(dx*dx+dy*dy)*1.5);
+          const anchor=pointer[1]+.18;
+          const y=top+baseH*anchor*(1-scale);
+          ctx.drawImage(image, i*w/strips, 0, w/strips, h, x0, y, x1-x0+.5, baseH*scale);
+        }
+      } else ctx.drawImage(image,0,top,cw,baseH);
     }
     if (progress!==target || hover!==hoverTarget) schedule();
     else lastTime=0;
   }
   function move(e) {
     if (options.noHover || reduced.matches || !finePointer.matches || e.pointerType!=='mouse') return;
+    follow(e.clientX, e.clientY);
+  }
+  function follow(x, y) {
+    if (reduced.matches) return;
     const r=holder.getBoundingClientRect();
-    pointer=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
+    if (!r.width || !r.height) return;
+    pointer=[(x-r.left)/r.width,(y-r.top)/r.height];
     hoverTarget=1; schedule();
   }
   function leave() {hoverTarget=0; schedule();}
+  const stopTouch = bindTouchFollow(holder, follow, leave);
   function scroll() {
     const hero=holder.closest('.hero'), stage=holder.closest('.hero-stage');
     const r=hero.getBoundingClientRect(), s=stage.getBoundingClientRect(), a=holder.getBoundingClientRect();
     region=[(a.top-s.top)/Math.max(1,s.height),a.height/Math.max(1,s.height)];
     target=reduced.matches ? 0 : Math.max(0,Math.min(1,-r.top/Math.max(1,r.height*.9)));
-    if (reduced.matches || !finePointer.matches) hoverTarget=0;
+    if (reduced.matches) hoverTarget=0;
     schedule();
   }
   holder.addEventListener('pointermove',move);
@@ -185,6 +238,7 @@ export function mountHeroWarp(holder, image, fallback, reduced, finePointer, opt
   scroll();
   return ()=>{
     disposed=true; cancelAnimationFrame(frame);
+    stopTouch();
     holder.removeEventListener('pointermove',move); holder.removeEventListener('pointerleave',leave);
     window.removeEventListener('scroll',scroll); window.removeEventListener('resize',scroll);
     reduced.removeEventListener('change',scroll);
